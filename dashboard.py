@@ -87,12 +87,55 @@ if df.empty:
     st.warning("Tidak ada pesanan yang cocok dengan filter ini.")
     st.stop()
 
-# ---------------------------------------------------------------- Ringkasan
+st.title("Dashboard KPI & Prediksi Keterlambatan Logistik")
+st.subheader("1. Evaluasi 5 Key Performance Indicator (KPI)")
+
 n = len(df)
 terlambat = int(df["is_delayed"].sum())
 tinggi = int((df["kategori_risiko"] == "Risiko Tinggi").sum())
 
-st.title("Prediksi Keterlambatan Pengiriman")
+kpi1_ontime = ((n - terlambat) / n) * 100
+kpi2_delivery = df["delivery_days"].mean() if "delivery_days" in df.columns else (df["total_lead_time_days"] - df["order_to_ship_days"]).mean()
+kpi3_lead_order = df["order_to_ship_days"].mean()
+kpi4_cost = df["shipping_cost"].mean()
+kpi5_return = (df["status_name"].str.lower().eq("returned").sum() / n) * 100
+
+col1, col2, col3, col4, col5 = st.columns(5)
+
+col1.metric(
+    "1. On-Time Delivery Rate",
+    f"{kpi1_ontime:.1f}%",
+    delta="Tercapai (≥ 90%)" if kpi1_ontime >= 90 else "Tidak Tercapai (< 90%)",
+    delta_color="normal" if kpi1_ontime >= 90 else "inverse",
+)
+col2.metric(
+    "2. Durasi Pengiriman",
+    f"{kpi2_delivery:.2f} hari",
+    delta="Tercapai (≤ 5 hari)" if kpi2_delivery <= 5 else "Tidak Tercapai (> 5 hari)",
+    delta_color="normal" if kpi2_delivery <= 5 else "inverse",
+)
+col3.metric(
+    "3. Lead Time Order→Ship",
+    f"{kpi3_lead_order:.2f} hari",
+    delta="Tercapai (≤ 3 hari)" if kpi3_lead_order <= 3 else "Tidak Tercapai (> 3 hari)",
+    delta_color="normal" if kpi3_lead_order <= 3 else "inverse",
+)
+col4.metric(
+    "4. Rata-rata Biaya Kirim",
+    f"{kpi4_cost:.2f}",
+    delta="Tercapai (≤ 150)" if kpi4_cost <= 150 else "Tidak Tercapai (> 150)",
+    delta_color="normal" if kpi4_cost <= 150 else "inverse",
+)
+col5.metric(
+    "5. Return Rate",
+    f"{kpi5_return:.1f}%",
+    delta="Tercapai (≤ 5%)" if kpi5_return <= 5 else "Tidak Tercapai (> 5%)",
+    delta_color="normal" if kpi5_return <= 5 else "inverse",
+)
+
+st.divider()
+st.subheader("2. Ringkasan Prediksi Data Mining")
+
 st.write(
     f"Dari **{n:,}** pesanan, **{terlambat / n * 100:.1f}%** terlambat dikirim. "
     f"Model Random Forest memberi label risiko tinggi pada **{tinggi:,}** pesanan."
